@@ -1,3 +1,4 @@
+// konstante
 const canvas_width = 1500;
 const canvas_height = 800;
 
@@ -40,6 +41,7 @@ const colours = [
   "rgb(255, 255, 153)",
 ];
 
+// objekt koji predstavlja iscrtani pravokutnik (lopticu, palicu, ciglicu)
 class Block {
   constructor(x, y, width, height, colour, speed_x = 0, speed_y = 0) {
     this.x = x;
@@ -68,24 +70,26 @@ class Block {
    * @param {Block} other
    */
   detect_collision(other) {
-    // Overlap on each axis
-
+    // kolizija se računa za sva četiri moguća smjera dolaska te se kao kolizija uzima onaj gdje je nađeno preklapanje najveće
+    // izračun preklapanja dvaju bloka po x osi
     let colliding_edge_1 = Math.min(this.x + this.width, other.x + other.width);
     let colliding_edge_2 = Math.max(this.x, other.x);
     const overlap_x = colliding_edge_1 - colliding_edge_2;
 
+    // izračun preklapanja dvaju bloka po y osi
     colliding_edge_1 = Math.min(this.y + this.height, other.y + other.height);
     colliding_edge_2 = Math.max(this.y, other.y);
     const overlap_y = colliding_edge_1 - colliding_edge_2;
 
     if (overlap_x <= 0 || overlap_y <= 0) {
-      return [false, false]; // no collision detected
+      return [false, false]; // blokovi nisu u koliziji
     }
 
-    if (overlap_x < overlap_y) {
+    if (overlap_x < overlap_y) //kolizija po vertikalnom bridu
+    {
       return [true, false];
     }
-    return [false, true];
+    return [false, true]; //kolizija po horizontalnom bridu
   }
 }
 
@@ -96,6 +100,8 @@ class Paddle extends Block {
     this.moving_right = false;
   }
 
+  // računanje nove pozicije palice u ovisnosti o pritisku na strelice
+  // ažuriranje x pozicije palice
   update() {
     let new_x;
     if (this.moving_left) {
@@ -129,6 +135,7 @@ class Ball extends Block {
   }
 
   increase_speed() {
+    // povećanje brzine po x i y osima
     const increment_x = this.speed_x < 0 ? -speed_increase : speed_increase;
     const increment_y = this.speed_y < 0 ? -speed_increase : speed_increase;
     this.speed_x += increment_x;
@@ -157,7 +164,7 @@ class Ball extends Block {
       return "game_over";
     }
 
-    //paddle
+    // palica
     // paddle hit
     const paddle_collisions = this.detect_collision(paddle);
     if (paddle_collisions[0] || paddle_collisions[1]) {
@@ -179,6 +186,7 @@ class Game {
     const c = document.getElementById("game_area");
     this.ctx = c.getContext("2d");
     this.bricks = [];
+    // stvaranje početnog rasporeda ciglica
     for (let i = 0; i < brick_columns; i++) {
       for (let j = 0; j < brick_rows; j++) {
         this.bricks.push(
@@ -216,6 +224,7 @@ class Game {
     this.score = 0;
   }
 
+  // iscrtavanje trenutnog i najboljeg rezultata
   draw_scores() {
     let old_score = localStorage.getItem("breakout_high_score");
     let high_score = 0;
@@ -237,6 +246,7 @@ class Game {
     ctx.fillText(this.score, 20, 20);
   }
 
+  //iscrtavanje objekata na canvas element
   draw_game() {
     ctx.clearRect(0, 0, canvas_width, canvas_height);
     this.bricks.forEach((brick) => {
@@ -249,15 +259,19 @@ class Game {
   detect_crashes() {
     const tmp_bricks = this.bricks.slice();
     for (let index = tmp_bricks.length - 1; index >= 0; index--) {
-      const tmp_brick = tmp_bricks[index];
+      const tmp_brick = tmp_bricks[index]; // kolizija za pojedinačnu ciglicu
       const collisions = this.ball.detect_collision(tmp_brick);
-      if (collisions[0] == true || collisions[1] == true) {
+      // collisions = [kolizija s vertikalnim bridom je veća, kolizija s horizontalnim je veća]
+      if (collisions[0] == true || collisions[1] == true) // nađena kolizija
+      {
         this.bricks.splice(index, 1);
-        if (collisions[0]) {
+        if (collisions[0]) // kolizija s vertikalnim bridom ciglice
+        {
           this.ball.speed_x = -this.ball.speed_x;
         }
 
-        if (collisions[1]) {
+        if (collisions[1]) // kolizija s horizontalnim bridom ciglice
+        {
           this.ball.speed_y = -this.ball.speed_y;
         }
         this.ball.increase_speed();
@@ -269,11 +283,12 @@ class Game {
   update_game_area() {
     this.paddle.update();
     let over = this.ball.update(this.paddle);
-    if (over == "game_over") {
+    if (over == "game_over") // loptica je došla do donjeg ruba
+    {
       this.game_over();
       return;
     }
-    this.detect_crashes();
+    this.detect_crashes(); // provjera kolizija s ciglicama
 
     this.draw_game();
 
@@ -282,6 +297,8 @@ class Game {
       return;
     }
   }
+
+  //funkcije zaslužne za obradu završetka igre
 
   game_won() {
     this.game_done("GAME WINNER");
@@ -293,7 +310,11 @@ class Game {
 
   set_high_score() {
     const old_score = localStorage.getItem("breakout_high_score");
-    if (old_score == undefined || old_score < this.score) {
+    if (
+      old_score == undefined ||
+      old_score < this.score
+    ) // provjera je li dostignut novi najbolji rezultat
+    {
       localStorage.setItem("breakout_high_score", this.score);
     }
   }
@@ -311,12 +332,15 @@ class Game {
     close_game();
   }
 }
+
+// dohvaćanje canvas elementa
 /** @type {HTMLCanvasElement} */
 const c = document.getElementById("game_area");
 const ctx = c.getContext("2d");
 let game;
 let interval;
 
+// periodično osvježavanje igre
 function update_game() {
   game.update_game_area();
 }
@@ -331,16 +355,19 @@ function start_game() {
   interval = setInterval(update_game, 6.9);
 }
 
+// kraj igre
 function close_game() {
   clearInterval(interval);
 }
 
+// pritisnut je space tijekom igre
 function reset_game() {
   clearInterval(interval);
   document.getElementById("game_area").classList.add("not_displayed");
   document.getElementById("start_screen").classList.remove("not_displayed");
 }
 
+// očekivanje pritiska Space za početak ili poništavanje
 addEventListener("keydown", (event) => {
   if (event.code === "Space") {
     event.preventDefault();
@@ -355,6 +382,7 @@ addEventListener("keydown", (event) => {
   }
 });
 
+// očekivanje pritiska i otpuštanja tipki strelica
 addEventListener("keydown", (event) => {
   if (event.code === "ArrowLeft") {
     if (game === undefined) {
